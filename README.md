@@ -10,7 +10,7 @@ O GitHub guarda os arquivos; este repositório não publica o protótipo como si
 
 ## Abrir
 
-Na pasta `atlas`, execute:
+Na pasta extraída ou clonada do projeto, execute:
 
 ```sh
 python3 -m http.server 3000
@@ -34,8 +34,11 @@ Com Node e Playwright disponíveis e o servidor ligado:
 ```sh
 node tests/flow.cjs
 node tests/edge-cases.cjs
+node tests/layout-motion.cjs
 ```
 
 Os scripts usam Chromium em `/usr/bin/chromium` (ajuste `executablePath` para outra instalação). Não são dependências da aplicação. Cobrem notebook, 960×640, 390×844, teclado, toque emulado, pinça, busca, histórico e movimento reduzido.
 
 Veja [decisões e limites](docs/DECISOES.md) e [registro de testes](docs/TESTES.md). Os arquivos recebidos foram preservados em `references/`.
+
+A composição foi refinada a partir da referência de 960 × 650. O teste `layout-motion.cjs` confere as coordenadas da referência, a continuidade do crescimento da esfera e o arraste direto da landing.

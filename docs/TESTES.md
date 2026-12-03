@@ -34,3 +34,11 @@ Capturas de landing e ficha por viewport estão em `tests/*.png` no workspace. F
 - Uso real em redes lentas, dados reais ou cartografia detalhada além das duas cidades demonstradas.
 - Abertura direta por `file://`: o Chromium gerenciado bloqueou esse protocolo (`ERR_BLOCKED_BY_ADMINISTRATOR`). A abertura por servidor HTTP local foi verificada.
 - Nenhum site foi publicado.
+
+## Refinamento visual e movimento (`tests/layout-motion.cjs`)
+
+- Conferência da posição e tamanho do globo e da busca contra a referência de 960 × 650.
+- A esfera começa a animação no mesmo retângulo da landing, cresce em um estado intermediário e termina no tamanho ampliado.
+- Arraste iniciado na landing abre a exploração e gira o mapa; os ponteiros são liberados ao terminar.
+- Capturas atualizadas de notebook, celular, referência e movimento reduzido. `reference-960x650.png` mostra a composição final; `reference-exploration.png` mostra o estado ampliado.
+- A espera dos tiles agora acompanha a decodificação das imagens, em vez de depender de uma pausa fixa de 500 ms.

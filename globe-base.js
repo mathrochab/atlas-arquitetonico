@@ -7,7 +7,7 @@ const projects=[
  {name:'Casa de Vento',loc:'Granja, Ceará',lat:-3.115,lon:-40.825,studio:'Estúdio Vento',tags:'brise brises screens celosias residencial residential brasil brazil',ix:1},
  {name:'Casa Sombra',loc:'Fortaleza, Ceará',lat:-3.73,lon:-38.53,studio:'Estúdio Sombra',tags:'sombra shading shade ventilacao ventilation ventilacion residencial residential brasil brazil',ix:2}];
 const $=id=>document.getElementById(id), cv=$('globe'),ctx=cv.getContext('2d'),r=Math.PI/180,n=cv.width,rad=n*.464,half=n/2,pix=ctx.createImageData(n,n),D=pix.data;
-let locale='pt',intro=false,shown=[],active=null,hasSearch=false,center=[-31,14],pending=false,anim=0,drag=null,texture=null;
+let locale='pt',intro=false,shown=[],active=null,hasSearch=false,center=[-29,11],pending=false,anim=0,drag=null,texture=null;
 const geom=new Float32Array(n*n*4);let count=0;const edge=Math.floor(half-rad);
 for(let yy=edge;yy<n-edge;yy++)for(let xx=edge;xx<n-edge;xx++){
  const x=(xx+.5-half)/rad,y=(half-yy-.5)/rad,z=1-x*x-y*y;
