@@ -4,7 +4,7 @@ Protótipo estático navegável, derivado do HTML fornecido. Sem build, serviço
 
 ## Acessar em outro computador
 
-Destino previsto: repositório privado `mathrochab/atlas-arquitetonico`. O envio aguarda a criação do repositório, pois a integração conectada não possui permissão para criá-lo. Após o envio, a pasta completa ficará nesse repositório. Entre na sua conta GitHub no desktop ou no notebook para navegar pelos arquivos. Para baixar tudo, use **Code → Download ZIP**, extraia o arquivo e abra um terminal na pasta extraída. Também é possível clonar com `git clone https://github.com/mathrochab/atlas-arquitetonico.git`.
+A pasta completa está no repositório [mathrochab/atlas-arquitetonico](https://github.com/mathrochab/atlas-arquitetonico), criado como público pelo proprietário. Entre na sua conta GitHub no desktop ou no notebook para navegar pelos arquivos. Para baixar tudo, use **Code → Download ZIP**, extraia o arquivo e abra um terminal na pasta extraída. Também é possível clonar com `git clone https://github.com/mathrochab/atlas-arquitetonico.git`.
 
 O GitHub guarda os arquivos; este repositório não publica o protótipo como site. Para interagir com ele, siga a abertura local abaixo.
 
