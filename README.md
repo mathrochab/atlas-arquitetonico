@@ -42,3 +42,7 @@ Os scripts usam Chromium em `/usr/bin/chromium` (ajuste `executablePath` para ou
 Veja [decisões e limites](docs/DECISOES.md) e [registro de testes](docs/TESTES.md). Os arquivos recebidos foram preservados em `references/`.
 
 A composição foi refinada a partir da referência de 960 × 650. O teste `layout-motion.cjs` confere as coordenadas da referência, a continuidade do crescimento da esfera e o arraste direto da landing.
+
+## Piloto por convite
+
+A ficha de obra fica em [pilot.html](pilot.html). O guia de coleta, curadoria e convites está em [docs/PILOTO.md](docs/PILOTO.md).

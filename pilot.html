@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ficha de obra | Atlas Arquitetônico</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pilot.css">
+  <script src="pilot.js" defer></script>
+</head>
+<body>
+  <main class="pilot">
+    <a href="./">Atlas Arquitetônico</a>
+    <h1>Preparar ficha de obra</h1>
+    <p>Escolha uma obra concluída. Ao final, baixe a ficha e envie o arquivo à pessoa que convidou você para o piloto. A equipe revisa a autoria e a documentação antes de incluir a obra no Atlas.</p>
+    <form id="submission">
+      <fieldset>
+        <legend>Obra e autoria</legend>
+        <label>Nome da obra <input name="name" required maxlength="120"></label>
+        <label>Arquiteto responsável <input name="architect" required maxlength="160" autocomplete="name"></label>
+        <label>Escritório ou atuação independente <input name="studio" required maxlength="120"></label>
+        <label>Tipologia <input name="type" required maxlength="80" placeholder="Residencial, cultural, comercial…"></label>
+        <label>Ano de conclusão <input name="year" type="number" required min="1800" step="1"></label>
+        <label>Cidade, estado e país <input name="location" required maxlength="160" placeholder="Fortaleza, Ceará, Brasil"></label>
+        <label class="check"><input name="built" type="checkbox" required> A obra foi executada.</label>
+      </fieldset>
+      <fieldset>
+        <legend>Decisões e resultados</legend>
+        <label>Contexto <textarea name="context" required maxlength="1200" rows="3" placeholder="Qual era a necessidade? O que o lugar exigia?"></textarea></label>
+        <label>Soluções adotadas <textarea name="decisions" required maxlength="1600" rows="4" placeholder="Descreva duas ou três decisões e por que foram tomadas."></textarea></label>
+        <label>Aprendizados ou resultados observados <textarea name="learning" maxlength="1200" rows="3"></textarea></label>
+        <label>Palavras-chave <input name="tags" maxlength="200" placeholder="Ventilação cruzada, pátio, sombreamento…"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Fotos da obra</legend>
+        <p>Adicione de 1 a 4 fotos, começando pela capa. Use imagens sem endereço ou dados de clientes visíveis.</p>
+        <label>Fotos em JPG, PNG ou WebP <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+        <div id="photo-details"></div>
+        <label class="check"><input name="authorized" type="checkbox" required> Tenho autorização para usar as fotos e identifiquei os créditos de cada imagem.</label>
+      </fieldset>
+      <button type="submit" class="primary">Baixar ficha para revisão</button>
+      <p id="submission-status" role="status"></p>
+    </form>
+  </main>
+</body>
+</html>
