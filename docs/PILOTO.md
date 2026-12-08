@@ -19,4 +19,4 @@ python3 tools/approve-project.py /caminho/privado/dist /caminho/atlas-ficha.json
   --slug nome-da-obra --city-center LAT LON
 ```
 
-O utilitário incorpora as fotos em WebP e atualiza o catálogo. Publique a nova versão no ambiente privado. Quando houver fichas aprovadas, o catálogo de obras substitui os exemplos fictícios na exploração e na busca. As obras cadastradas aparecem no globo por município. Os mapas de rua de Granja e Fortaleza fazem parte da demonstração.
+O utilitário incorpora as fotos em WebP e atualiza o catálogo. Publique a nova versão no ambiente privado. Quando houver fichas aprovadas, o catálogo de obras substitui os exemplos fictícios na exploração e na busca. As obras cadastradas aparecem no mapa por município. O mapa mundial carrega ruas e lugares conforme a navegação, usando OpenFreeMap com dados do OpenStreetMap. Granja é um atalho da demonstração.

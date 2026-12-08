@@ -5,6 +5,7 @@ const path=require('node:path');
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:960,height:650}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://tiles.openfreemap.org/**',route=>route.abort());
  await page.goto('http://127.0.0.1:3000');await page.waitForFunction(()=>texture!==null);
  const rect=locator=>page.locator(locator).evaluate(e=>e.getBoundingClientRect().toJSON());
  const origin=await rect('#globe'),row=await rect('.row');

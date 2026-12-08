@@ -14,10 +14,20 @@ const projectDecision = project => isPublished(project) ? project.decisions : co
 const projectPhotos = project => isPublished(project) ? project.photos : [0,1,2].map(i => ({
  src: `assets/concept-${i}.svg`, alt: ui[locale].art + ' ' + (i + 1), credit: ui[locale].art + ' © Atlas'
 }));
-const maxZoom = publishedProjects.length ? 2.5 : 6;
-let zoom=1,exploring=false,selected=null,returnFocus=null,galleryIndex=0,cityKey='',lastPin=null;
+const maxGlobeZoom = 2.5;
+const mapLabels = {
+ pt:{loading:'Carregando o mapa mundial…',ready:'Mapa mundial',offline:'Mapa detalhado indisponível. Você pode girar o globo.',retry:'Recarregar mapa'},
+ en:{loading:'Loading the world map…',ready:'World map',offline:'Street map unavailable. You can still rotate the globe.',retry:'Reload map'},
+ es:{loading:'Cargando el mapa mundial…',ready:'Mapa mundial',offline:'Mapa detallado no disponible. Puedes girar el globo.',retry:'Recargar mapa'}
+};
+let liveMap = null;
+let markerClass = null;
+let mapStatus = 'loading';
+let loadingMap = false;
+let requestedMapZoom = 1.1;
+const livePins = new Map();
+let zoom=1,exploring=false,selected=null,returnFocus=null,galleryIndex=0,lastPin=null;
 const modal=$('explorer'),surface=$('mapSurface'),world=$('world'),wc=world.getContext('2d');
-const cities={granja:{lat:-3.12,lon:-40.83,x:3166,y:4167,label:'Granja, Ceará · Brasil'},fortaleza:{lat:-3.73,lon:-38.53,x:3219,y:4180,label:'Fortaleza, Ceará · Brasil'}};
 function marker(lon,lat,big){const point=project(lon,lat);if(!point)return;ctx.beginPath();ctx.arc(point.x,point.y,big?6:3,0,Math.PI*2);ctx.fillStyle='#aa512d';ctx.fill();ctx.strokeStyle='#fff8e9';ctx.lineWidth=1;ctx.stroke();}
 function project(lon,lat){const [ll,bb]=center.map(x=>x*r),b=lat*r,l=lon*r-ll,c=Math.cos(b),s=Math.sin(b),ct=Math.cos(bb),st=Math.sin(bb),z=st*s+ct*c*Math.cos(l);if(z<0)return null;return{x:half+rad*c*Math.sin(l),y:half-rad*(ct*s-st*c*Math.cos(l))};}
 const decor=[[-74,41],[-71,37],[-1,51],[-9,43],[-7,38],[2,42],[-40.83,-3.12],[-38.5,-13],[-46.6,-23.5]];
@@ -33,8 +43,28 @@ const stop=new Set('projeto projetos project projects proyecto proyectos em en i
 function find(q){const words=normal(q).split(/\s+/).filter(x=>x&&!stop.has(x));return catalog.filter(p=>{const description=isPublished(p)?[p.type,p.context,p.decisions,p.learning].join(' '):Object.values(copy).map(t=>t.plans[p.ix]).join(' ');const hay=normal([p.name,p.loc,p.studio,p.architect,p.tags,description].join(' '));return words.every(w=>hay.includes(w));});}
 function line(node,tag,txt,cls){const v=document.createElement(tag);v.textContent=txt;if(cls)v.className=cls;node.append(v);return v;}
 function button(node,txt,action,cls='light'){const b=line(node,'button',txt,cls);b.type='button';b.onclick=action;return b;}
-function results(){const box=$('results');box.replaceChildren();if(!hasSearch)return;if(!shown.length){line(box,'p',ui[locale].empty,'subtle');return;}line(box,'p',shown.length+' · '+projectTag(shown[0]),'eyebrow');shown.forEach(p=>{const b=button(box,'',()=>{openExplorer();locate(p,4);openCard(p);},'');line(b,'strong',p.name);line(b,'span',p.loc,'subtle');});}
-function openExplorer(){if(exploring)return;const origin=cv.getBoundingClientRect();if(!$('detail').contains(document.activeElement))returnFocus=document.activeElement;exploring=true;intro=true;$('intro').classList.add('used');cv.setAttribute('aria-expanded','true');modal.showModal();document.body.classList.add('exploring');schedule();requestAnimationFrame(()=>{renderMap();growGlobe(origin);surface.focus();});if(!location.hash)history.pushState({atlas:true},'', '#explore');}
+function results(){const box=$('results');box.replaceChildren();if(!hasSearch)return;if(!shown.length){line(box,'p',ui[locale].empty,'subtle');return;}line(box,'p',shown.length+' · '+projectTag(shown[0]),'eyebrow');shown.forEach(p=>{const b=button(box,'',()=>{openExplorer();locate(p);openCard(p);},'');line(b,'strong',p.name);line(b,'span',p.loc,'subtle');});}
+function openExplorer(){
+ if(exploring)return;
+ const origin=cv.getBoundingClientRect();
+ if(!$('detail').contains(document.activeElement))returnFocus=document.activeElement;
+ exploring=true;
+ intro=true;
+ $('intro').classList.add('used');
+ cv.setAttribute('aria-expanded','true');
+ modal.showModal();
+ document.body.classList.add('exploring');
+ schedule();
+ requestAnimationFrame(()=>{
+  if(!exploring)return;
+  if(liveMap)liveMap.resize();
+  renderMap();
+  if(!liveMap)growGlobe(origin);
+  surface.focus();
+  openLiveMap();
+ });
+ if(!location.hash)history.pushState({atlas:true},'', '#explore');
+}
 // Animate the sphere itself from its landing position; keep the overlay stationary.
 let entryAnimations=[];
 function growGlobe(origin){
@@ -52,28 +82,140 @@ function closeCard(restore=true){$('projectCard').hidden=true;selected=null;if(r
 function closeExplorer(historyBack=true){if(!exploring)return;closeCard(false);exploring=false;modal.close();document.body.classList.remove('exploring');$('intro').classList.remove('used');cv.setAttribute('aria-expanded','false');$('tooltip').hidden=true;if(historyBack&&location.hash==='#explore')history.replaceState(null,'',location.pathname+location.search);returnFocus?.focus();}
 $('exit').onclick=()=>closeExplorer();modal.addEventListener('cancel',e=>{e.preventDefault();if(!$('projectCard').hidden)closeCard();else closeExplorer();});
 cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;openExplorer();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});surface.setPointerCapture(e.pointerId);});cv.addEventListener('click',()=>openExplorer());
-cv.addEventListener('wheel',e=>{e.preventDefault();openExplorer();setZoom(zoom+(e.deltaY<0?.5:-.5));},{passive:false});cv.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openExplorer();}});
-function nearestCity(){return Math.abs(center[0]-cities.fortaleza.lon)<1.2&&Math.abs(center[1]-cities.fortaleza.lat)<1.2?'fortaleza':'granja';}
-function setZoom(value){finishEntry();const old=zoom;zoom=Math.max(1,Math.min(maxZoom,value));if(old<3.5&&zoom>=3.5){cityKey=nearestCity();setCenter(cities[cityKey].lon,cities[cityKey].lat);$('announcement').textContent=ui[locale].city+': '+cities[cityKey].label;}renderMap();}
-function locate(p,z=4){finishEntry();cityKey=isPublished(p)?'':p.ix===2?'fortaleza':'granja';zoom=Math.min(z,maxZoom);setCenter(p.lon,p.lat);renderMap();}
-function merc(lon,lat){return{x:(lon+180)/360*8192*256,y:(1-Math.asinh(Math.tan(lat*r))/Math.PI)/2*8192*256};}
-function loadCity(key){const map=$('cityMap');map.replaceChildren();const c=cities[key];for(let x=0;x<3;x++)for(let y=0;y<3;y++){const img=new Image();img.src=`assets/${key}-${x}-${y}.png`;img.alt='';img.draggable=false;img.dataset.x=x;img.dataset.y=y;map.append(img);}map.dataset.city=key;}
-function renderMap(){const w=surface.clientWidth,h=surface.clientHeight;if(!w||!h)return;const near=zoom>=3.5,fade=Math.max(0,Math.min(1,(zoom-3.5)*2)),scale=1+(zoom-1)*.38;world.style.transform=`translate(-50%,-50%) scale(${scale})`;world.style.opacity=String(1-fade);world.style.maskImage=zoom>2?'radial-gradient(circle,black 48%,transparent 71%)':'none';$('cityMap').style.opacity=String(fade);$('zoomValue').textContent=zoom.toFixed(1)+'×';$('minus').disabled=zoom<=1;$('plus').disabled=zoom>=maxZoom;
- let cp,cs,c;if(near){cityKey=cityKey||nearestCity();c=cities[cityKey];if($('cityMap').dataset.city!==cityKey)loadCity(cityKey);cp=merc(center[0],center[1]);cs=.7+(zoom-3.5)*.35;const maxX=Math.max(0,384-w/(2*cs)),maxY=Math.max(0,384-h/(2*cs));const origin={x:(c.x+.5)*256,y:(c.y+.5)*256};cp.x=Math.max(origin.x-maxX,Math.min(origin.x+maxX,cp.x));cp.y=Math.max(origin.y-maxY,Math.min(origin.y+maxY,cp.y));for(const tile of $('cityMap').children){tile.style.width=tile.style.height=256*cs+'px';tile.style.left=w/2+(((c.x-1)+Number(tile.dataset.x))*256-cp.x)*cs+'px';tile.style.top=h/2+(((c.y-1)+Number(tile.dataset.y))*256-cp.y)*cs+'px';}}
- $('place').textContent=near?c.label:publishedProjects.length?projectTag(catalog[0]):({pt:'Globo mundial · mapas locais: Granja / Fortaleza',en:'World globe · local maps: Granja / Fortaleza',es:'Globo mundial · mapas locales: Granja / Fortaleza'})[locale];$('attribution').replaceChildren();if(fade>0){const a=line($('attribution'),'a','© OpenStreetMap contributors · ODbL');a.href='https://www.openstreetmap.org/copyright';a.target='_blank';a.rel='noreferrer';}else $('attribution').textContent='Natural Earth · '+projectTag(catalog[0]);
- const list=hasSearch?shown:catalog;const pins=$('pins');for(const old of [...pins.children])if(!list.some(p=>String(p.ix)===old.dataset.id))old.remove();for(const p of list){let x,y;if(near){if((p.ix===2?'fortaleza':'granja')!==cityKey){pins.querySelector(`[data-id="${p.ix}"]`)?.remove();continue;}const pp=merc(p.lon,p.lat);x=w/2+(pp.x-cp.x)*cs;y=h/2+(pp.y-cp.y)*cs;}else{const pp=project(p.lon,p.lat);if(!pp){pins.querySelector(`[data-id="${p.ix}"]`)?.remove();continue;}const size=world.getBoundingClientRect().width;x=w/2+(pp.x/n-.5)*size;y=h/2+(pp.y/n-.5)*size;}
- let pin=pins.querySelector(`[data-id="${p.ix}"]`);if(!pin){pin=button(pins,'',()=>{lastPin=pin;if(zoom<3.5)locate(p,4);openCard(p);},'pin');pin.dataset.id=p.ix;pin.onmouseenter=()=>showTip(p,pin);pin.onfocus=()=>showTip(p,pin);pin.onmouseleave=()=>{$('tooltip').hidden=true;};pin.onblur=()=>{$('tooltip').hidden=true;};}pin.setAttribute('aria-label',ui[locale].pin+' '+p.name+' · '+p.loc+' · '+projectTag(p));pin.style.left=x+'px';pin.style.top=y+'px';pin.hidden=x<10||x>w-10||y<10||y>h-10;
+cv.addEventListener('wheel',e=>{e.preventDefault();openExplorer();changeZoom(e.deltaY<0?.5:-.5);},{passive:false});cv.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openExplorer();}});
+async function openLiveMap(){
+ if(liveMap||loadingMap||mapStatus==='offline')return;
+ loadingMap=true;
+ renderMap();
+ const container=$('liveMap');
+ try{
+  const result=await WorldMap.open(container,center,requestedMapZoom);
+  liveMap=result.map;
+  markerClass=result.Marker;
+  mapStatus='ready';
+  finishEntry();
+  if(exploring)liveMap.resize();
+  liveMap.jumpTo({center,zoom:requestedMapZoom});
+  liveMap.on('zoom',updateZoomControls);
+  liveMap.on('movestart',()=>{$('tooltip').hidden=true;});
+  liveMap.on('moveend',()=>{
+   const position=liveMap.getCenter();
+   setCenter(position.lng,position.lat);
+  });
+  container.inert=false;
+  surface.classList.add('map-ready');
+  renderMap();
+ }catch(error){
+  mapStatus='offline';
+  renderMap();
+ }finally{
+  loadingMap=false;
+ }
+}
+$('retryMap').onclick=()=>{
+ mapStatus='loading';
+ surface.focus();
+ openLiveMap();
+};
+function updateZoomControls(){
+ const level=liveMap?liveMap.getZoom():zoom;
+ $('zoomValue').textContent=liveMap?'z '+level.toFixed(1):level.toFixed(1)+'×';
+ $('minus').disabled=level<=(liveMap?liveMap.getMinZoom():1);
+ $('plus').disabled=level>=(liveMap?liveMap.getMaxZoom():maxGlobeZoom);
+}
+function changeZoom(delta){
+ finishEntry();
+ if(liveMap){
+  liveMap.setZoom(liveMap.getZoom()+delta);
+  return;
+ }
+ zoom=Math.max(1,Math.min(maxGlobeZoom,zoom+delta));
+ requestedMapZoom=Math.max(.6,requestedMapZoom+delta);
+ renderMap();
+}
+function locate(p){
+ finishEntry();
+ if(liveMap){
+  liveMap.jumpTo({center:[p.lon,p.lat],zoom:12.5});
+ }else{
+  requestedMapZoom=12.5;
+  zoom=1.6;
+  setCenter(p.lon,p.lat);
+  renderMap();
+ }
+}
+function newProjectPin(parent,p){
+ const pin=button(parent,'',()=>{lastPin=pin;openCard(p);},'pin');
+ pin.dataset.id=p.ix;
+ pin.onmouseenter=pin.onfocus=()=>showTip(p,pin);
+ pin.onmouseleave=pin.onblur=()=>{$('tooltip').hidden=true;};
+ return pin;
+}
+function describePin(pin,p){
+ pin.setAttribute('aria-label',ui[locale].pin+' '+p.name+' · '+p.loc+' · '+projectTag(p));
+}
+function renderLivePins(list){
+ for(const [id,marker] of livePins){
+  if(list.some(p=>p.ix===id))continue;
+  marker.remove();
+  livePins.delete(id);
+ }
+ for(const p of list){
+  let marker=livePins.get(p.ix);
+  if(!marker){
+   // Let MapLibre own the element transform and globe clipping.
+   const root=document.createElement('div');
+   root.setAttribute('role','presentation');
+   const pin=newProjectPin(root,p);
+   pin.classList.add('live-pin');
+   marker=new markerClass({element:root,opacityWhenCovered:0}).setLngLat([p.lon,p.lat]).addTo(liveMap);
+   livePins.set(p.ix,marker);
+  }
+  describePin(marker.getElement().firstElementChild,p);
+ }
+}
+function renderMap(){
+ if(!exploring)return;
+ $('place').textContent=mapLabels[locale][mapStatus];
+ $('retryMap').textContent=mapLabels[locale].retry;
+ $('retryMap').hidden=mapStatus!=='offline';
+ $('attribution').textContent=liveMap?projectTag(catalog[0]):'Natural Earth · '+projectTag(catalog[0]);
+ updateZoomControls();
+ const list=hasSearch?shown:catalog;
+ if(liveMap){
+  renderLivePins(list);
+  return;
+ }
+ const w=surface.clientWidth,h=surface.clientHeight;
+ if(!w||!h)return;
+ const scale=1+(zoom-1)*.38;
+ world.style.transform=`translate(-50%,-50%) scale(${scale})`;
+ const pins=$('pins');
+ for(const pin of [...pins.children]){
+  if(!list.some(p=>String(p.ix)===pin.dataset.id))pin.remove();
+ }
+ const size=world.clientWidth*scale;
+ for(const p of list){
+  const point=project(p.lon,p.lat);
+  let pin=pins.querySelector(`[data-id="${p.ix}"]`);
+  if(!point){if(pin)pin.hidden=true;continue;}
+  if(!pin)pin=newProjectPin(pins,p);
+  describePin(pin,p);
+  const x=w/2+(point.x/n-.5)*size,y=h/2+(point.y/n-.5)*size;
+  pin.style.left=x+'px';
+  pin.style.top=y+'px';
+  pin.hidden=x<10||x>w-10||y<10||y>h-10;
  }
 }
 function showTip(p,pin){if(!$('projectCard').hidden)return;const tip=$('tooltip');tip.replaceChildren();line(tip,'strong',p.name);line(tip,'span',p.loc);line(tip,'span',projectDecision(p));line(tip,'span',projectTag(p),'subtle');const rect=pin.getBoundingClientRect(),dr=modal.getBoundingClientRect();tip.hidden=false;tip.style.left=Math.max(8,Math.min(modal.clientWidth-tip.offsetWidth-8,rect.left-dr.left+30))+'px';tip.style.top=Math.max(80,Math.min(modal.clientHeight-tip.offsetHeight-125,rect.top-dr.top-40))+'px';}
 function openCard(p){selected=p;$('tooltip').hidden=true;const card=$('projectCard');card.replaceChildren();card.hidden=false;const head=line(card,'div','','card-head');line(head,'span',projectTag(p),'eyebrow');button(head,'×',()=>closeCard()).setAttribute('aria-label',ui[locale].close);const img=line(card,'img','');const cover=projectPhotos(p)[0];img.src=cover.src;img.alt=cover.alt;line(card,'h2',p.name).id='cardTitle';line(card,'p',p.loc+' · '+p.studio,'subtle');line(card,'p',projectDecision(p));line(card,'p',isPublished(p)?cover.credit:ui[locale].demo,'subtle');button(card,ui[locale].full,()=>navigate('project',p),'primary');card.querySelector('button').focus();}
-$('plus').onclick=()=>setZoom(zoom+.5);$('minus').onclick=()=>setZoom(zoom-.5);$('granja').onclick=()=>{hasSearch=false;locate(projects[0],4);closeCard(false);surface.focus();};
-const pointers=new Map();let lastDistance=null,moved=false;
-surface.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});surface.setPointerCapture(e.pointerId);surface.classList.add('drag');moved=false;});
-surface.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;finishEntry();const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(lastDistance)setZoom(zoom+(distance-lastDistance)/100);lastDistance=distance;return;}const speed=zoom>=3.5?.00018/(.7+(zoom-3.5)*.35):150/surface.clientWidth/zoom;moved=true;setCenter(center[0]-(e.clientX-prev.x)*speed,center[1]+(e.clientY-prev.y)*speed);$('tooltip').hidden=true;});
+$('plus').onclick=()=>changeZoom(1);$('minus').onclick=()=>changeZoom(-1);$('granja').onclick=()=>{hasSearch=false;locate(projects[0]);closeCard(false);surface.focus();};
+const pointers=new Map();let lastDistance=null;
+surface.addEventListener('pointerdown',e=>{if(liveMap||e.target.closest('button'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});surface.setPointerCapture(e.pointerId);surface.classList.add('drag');});
+surface.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;finishEntry();const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(lastDistance)changeZoom((distance-lastDistance)/100);lastDistance=distance;return;}const speed=150/surface.clientWidth/zoom;setCenter(center[0]-(e.clientX-prev.x)*speed,center[1]+(e.clientY-prev.y)*speed);$('tooltip').hidden=true;});
 function endPointer(e){pointers.delete(e.pointerId);lastDistance=null;if(!pointers.size)surface.classList.remove('drag');}surface.addEventListener('pointerup',endPointer);surface.addEventListener('pointercancel',endPointer);surface.addEventListener('lostpointercapture',endPointer);
-surface.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom+(e.deltaY<0?.2:-.2));},{passive:false});
-surface.addEventListener('keydown',e=>{if(e.target!==surface)return;const step=zoom>=3.5?.008:8;const d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];if(d){e.preventDefault();setCenter(center[0]+d[0],center[1]+d[1]);}if(['+','=','-','_'].includes(e.key)){e.preventDefault();setZoom(zoom+(e.key==='-'||e.key==='_'?-.5:.5));}});
+surface.addEventListener('wheel',e=>{if(liveMap)return;e.preventDefault();if(e.deltaY)changeZoom(e.deltaY<0?.2:-.2);},{passive:false});
+surface.addEventListener('keydown',e=>{if(e.target!==surface)return;const step=8;const d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];if(d){e.preventDefault();if(liveMap){liveMap.panBy([d[0]*8,-d[1]*8],{duration:0});}else{setCenter(center[0]+d[0],center[1]+d[1]);}}if(['+','=','-','_'].includes(e.key)){e.preventDefault();changeZoom(e.key==='-'||e.key==='_'?-1:1);}});
 function navigate(view,p){history.pushState({atlas:true,from:location.hash},'',`#${view}/${p.ix}`);renderRoute();}
 function renderRoute(){const match=location.hash.match(/^#(project|studio)\/([a-z0-9-]+)$/),p=match&&catalog.find(project=>String(project.ix)===match[2]);if(p){if(exploring){modal.close();exploring=false;document.body.classList.remove('exploring');}document.body.classList.add('project-view');$('detail').hidden=false;if(match[1]==='project')projectPage(p);else studioPage(p);$('detail').focus();window.scrollTo(0,0);return;}document.body.classList.remove('project-view');$('detail').hidden=true;if(location.hash==='#explore'){openExplorer();if(selected)openCard(selected);}else closeExplorer(false);}
 function projectPage(p){
@@ -127,7 +269,7 @@ function studioPage(p){
 function backExplore(){if(history.state?.from==='#explore')history.back();else{history.replaceState({atlas:true},'','#explore');renderRoute();}}
 window.addEventListener('popstate',renderRoute);
 $('home').onclick=e=>{e.preventDefault();history.replaceState(null,'',location.pathname);renderRoute();};
-$('search').addEventListener('submit',e=>{e.preventDefault();hasSearch=true;shown=find($('query').value);results();if(shown.length){openExplorer();locate(shown[0],4);if(shown.length===1)openCard(shown[0]);}else schedule();});
+$('search').addEventListener('submit',e=>{e.preventDefault();hasSearch=true;shown=find($('query').value);results();if(shown.length){openExplorer();locate(shown[0]);if(shown.length===1)openCard(shown[0]);}else schedule();});
 function language(key){locale=key;const t=copy[key],u=ui[key];document.documentElement.lang={pt:'pt-BR',en:'en',es:'es'}[key];document.title=t.brand;for(const id of ['brand','title','label','foot'])$(id).textContent=t[id==='foot'?'demo':id];$('kicker').textContent=t.kicker;$('submit').textContent=t.button.replace('→','>');$('query').placeholder=t.example;$('mapCaption').textContent=({pt:'Arraste ou aproxime para explorar',en:'Drag or zoom in to explore',es:'Arrastra o acerca para explorar'})[key];cv.setAttribute('aria-label',u.explore);$('exploreTitle').textContent=u.explore;$('exit').textContent=u.exit;$('mapHelp').textContent=u.help;$('plus').setAttribute('aria-label',u.zoomIn);$('minus').setAttribute('aria-label',u.zoomOut);surface.setAttribute('aria-label',u.explore);for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.lang===key));results();if(exploring){renderMap();if(selected)openCard(selected);}if(!$('detail').hidden)renderRoute();
  const pilotStatus=$('pilotStatus');
  pilotStatus.replaceChildren();
@@ -140,4 +282,4 @@ function language(key){locale=key;const t=copy[key],u=ui[key];document.documentE
  const submission=line(pilotStatus,'a',labels[1]);submission.href='pilot.html';
  $('granja').hidden=publishedProjects.length>0;
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>language(b.dataset.lang));new ResizeObserver(()=>{if(exploring)renderMap();}).observe(surface);language('pt');schedule();renderRoute();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>language(b.dataset.lang));new ResizeObserver(()=>{if(exploring){if(liveMap)liveMap.resize();renderMap();}}).observe(surface);language('pt');schedule();renderRoute();

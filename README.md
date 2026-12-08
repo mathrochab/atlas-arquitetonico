@@ -25,7 +25,7 @@ Abra `http://localhost:3000`. Mantenha a pasta `assets` junto de `index.html` e 
 3. Abra o projeto completo, percorra a galeria e visite o perfil. Voltar à exploração conserva orientação, cidade, zoom e ficha. Esc fecha a ficha; outro Esc sai e recupera a busca.
 4. Busque `projeto residencial em Granja, Ceará`, `ventilação cruzada`, `Ana Exemplo` ou `Estúdio Sombra`. Troque entre PT/EN/ES.
 
-Todos os projetos, autores, resultados e ilustrações são fictícios e identificados. O mapa é real, com pontos fictícios aproximados. Apenas Granja e Fortaleza têm recortes detalhados nesta demonstração.
+Todos os projetos, autores, resultados e ilustrações são fictícios e identificados. O mapa é real, com pontos fictícios aproximados. A base cartográfica é mundial. Os exemplos de projetos ficam em Granja e Fortaleza.
 
 ## Verificação
 
@@ -37,7 +37,7 @@ node tests/edge-cases.cjs
 node tests/layout-motion.cjs
 ```
 
-Os scripts usam Chromium em `/usr/bin/chromium` (ajuste `executablePath` para outra instalação). Não são dependências da aplicação. Cobrem notebook, 960×640, 390×844, teclado, toque emulado, pinça, busca, histórico e movimento reduzido.
+Os scripts de fluxo, casos extremos e movimento bloqueiam o provedor de mapas para verificar o globo de reserva. Os scripts usam Chromium em `/usr/bin/chromium` (ajuste `executablePath` para outra instalação). Não são dependências da aplicação. Cobrem notebook, 960×640, 390×844, teclado, toque emulado, pinça, busca, histórico e movimento reduzido.
 
 Veja [decisões e limites](docs/DECISOES.md) e [registro de testes](docs/TESTES.md). Os arquivos recebidos foram preservados em `references/`.
 
@@ -46,3 +46,5 @@ A composição foi refinada a partir da referência de 960 × 650. O teste `layo
 ## Piloto por convite
 
 A ficha de obra fica em [pilot.html](pilot.html). O guia de coleta, curadoria e convites está em [docs/PILOTO.md](docs/PILOTO.md).
+
+O mapa interativo usa MapLibre GL JS 5.12.0 e a instância pública do [OpenFreeMap](https://openfreemap.org/), com dados do OpenStreetMap. Os detalhes são carregados ao explorar e dependem de internet e WebGL. Sem esses recursos, a busca e o globo local continuam disponíveis.
