@@ -1,4 +1,4 @@
-// Load the renderer only when exploration opens. The landing globe stays lightweight.
+// The same MapLibre instance renders the landing globe and detailed exploration.
 const WorldMap = (() => {
   const styleUrl = 'https://tiles.openfreemap.org/styles/positron';
   let library;
@@ -36,7 +36,7 @@ const WorldMap = (() => {
     const style = await response.json();
     style.projection = {type: 'globe'};
     const map = new renderer.Map({
-      container, style, center, zoom, minZoom: .6, maxZoom: 19,
+      container, style, center, zoom, minZoom: -.5, maxZoom: 19,
       dragRotate: false, pitchWithRotate: false, touchPitch: false,
       attributionControl: {compact: true}
     });

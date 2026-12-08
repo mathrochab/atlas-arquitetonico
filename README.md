@@ -47,4 +47,4 @@ A composição foi refinada a partir da referência de 960 × 650. O teste `layo
 
 A ficha de obra fica em [pilot.html](pilot.html). O guia de coleta, curadoria e convites está em [docs/PILOTO.md](docs/PILOTO.md).
 
-O mapa interativo usa MapLibre GL JS 5.12.0 e a instância pública do [OpenFreeMap](https://openfreemap.org/), com dados do OpenStreetMap. Os detalhes são carregados ao explorar e dependem de internet e WebGL. Sem esses recursos, a busca e o globo local continuam disponíveis.
+O mapa interativo usa MapLibre GL JS 5.12.0 e a instância pública do [OpenFreeMap](https://openfreemap.org/), com dados do OpenStreetMap. O mesmo globo interativo aparece na página inicial e na exploração. Os detalhes são carregados conforme o zoom e dependem de internet e WebGL. Sem esses recursos, a busca e o globo local continuam disponíveis.
